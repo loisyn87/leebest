@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>건축기사 필기 랜덤 퀴즈 프로그램</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1a237e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="건축기사 퀴즈">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', 'Malgun Gothic', sans-serif; background: #f0f2f5; color: #333; }
+
+.header {
+  background: linear-gradient(135deg, #1a237e, #283593);
+  color: white; padding: 20px; text-align: center;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+}
+.header h1 { font-size: 1.8em; margin-bottom: 5px; }
+.header p { opacity: 0.85; font-size: 0.95em; }
+
+.nav {
+  display: flex; justify-content: center; gap: 10px;
+  background: #283593; padding: 10px 20px; flex-wrap: wrap;
+}
+.nav button {
+  padding: 10px 20px; border: 2px solid rgba(255,255,255,0.3);
+  background: transparent; color: white; border-radius: 25px;
+  cursor: pointer; font-size: 0.95em; transition: all 0.3s;
+}
+.nav button:hover, .nav button.active {
+  background: white; color: #1a237e; border-color: white;
+}
+
+.container { max-width: 900px; margin: 20px auto; padding: 0 15px; }
+
+.card {
+  background: white; border-radius: 12px; padding: 25px;
+  margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.card h2 { color: #1a237e; margin-bottom: 15px; font-size: 1.3em; border-bottom: 2px solid #e8eaf6; padding-bottom: 10px; }
+.card h3 { color: #283593; margin: 15px 0 10px; font-size: 1.1em; }
+
+.section { display: none; }
+.section.active { display: block; }
+
+/* Study Plan */
+.plan-week { margin-bottom: 15px; padding: 15px; background: #f5f5f5; border-radius: 8px; border-left: 4px solid #1a237e; }
+.plan-week h4 { color: #1a237e; margin-bottom: 8px; }
+.plan-week ul { padding-left: 20px; }
+.plan-week li { margin-bottom: 5px; line-height: 1.6; }
+.plan-date { font-weight: bold; color: #c62828; }
+
+/* Quiz */
+.quiz-setup { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
+.quiz-setup select, .quiz-setup input {
+  padding: 10px 15px; border: 2px solid #ddd; border-radius: 8px;
+  font-size: 0.95em; background: white;
+}
+.quiz-setup select:focus, .quiz-setup input:focus { border-color: #1a237e; outline: none; }
+
+.btn {
+  padding: 10px 25px; border: none; border-radius: 8px;
+  cursor: pointer; font-size: 0.95em; font-weight: bold; transition: all 0.3s;
+}
+.btn-primary { background: #1a237e; color: white; }
+.btn-primary:hover { background: #283593; }
+.btn-success { background: #2e7d32; color: white; }
+.btn-success:hover { background: #388e3c; }
+.btn-danger { background: #c62828; color: white; }
+.btn-danger:hover { background: #d32f2f; }
+.btn-warning { background: #f57f17; color: white; }
+.btn-warning:hover { background: #f9a825; }
+
+.question-box {
+  background: #fafafa; border: 2px solid #e0e0e0; border-radius: 12px;
+  padding: 25px; margin-bottom: 15px;
+}
+.question-meta { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.85em; color: #666; }
+.question-meta .subject-tag {
+  background: #e8eaf6; color: #1a237e; padding: 3px 12px;
+  border-radius: 15px; font-weight: bold;
+}
+.question-text { font-size: 1.1em; font-weight: 500; margin-bottom: 18px; line-height: 1.7; }
+
+.options { display: flex; flex-direction: column; gap: 10px; }
+.option {
+  padding: 12px 18px; border: 2px solid #e0e0e0; border-radius: 8px;
+  cursor: pointer; transition: all 0.2s; display: flex; align-items: flex-start; gap: 10px;
+  line-height: 1.5;
+}
+.option:hover { border-color: #1a237e; background: #e8eaf6; }
+.option.selected { border-color: #1a237e; background: #c5cae9; }
+.option.correct { border-color: #2e7d32; background: #c8e6c9; }
+.option.wrong { border-color: #c62828; background: #ffcdd2; }
+.option-num { font-weight: bold; min-width: 25px; }
+
+.explanation {
+  margin-top: 15px; padding: 15px; border-radius: 8px;
+  display: none; line-height: 1.6;
+}
+.explanation.show { display: block; }
+.explanation.correct-exp { background: #e8f5e9; border: 1px solid #a5d6a7; }
+.explanation.wrong-exp { background: #fce4ec; border: 1px solid #ef9a9a; }
+
+/* Progress */
+.progress-bar { width: 100%; height: 8px; background: #e0e0e0; border-radius: 4px; margin: 10px 0; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, #1a237e, #3f51b5); border-radius: 4px; transition: width 0.5s; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 15px; margin: 15px 0; }
+.stat-box { text-align: center; padding: 15px; background: #f5f5f5; border-radius: 8px; }
+.stat-num { font-size: 1.8em; font-weight: bold; color: #1a237e; }
+.stat-label { font-size: 0.85em; color: #666; margin-top: 5px; }
+
+/* Results */
+.result-summary { text-align: center; padding: 30px; }
+.result-score { font-size: 3em; font-weight: bold; margin: 15px 0; }
+.result-pass { color: #2e7d32; }
+.result-fail { color: #c62828; }
+
+.subject-results { margin-top: 20px; }
+.subject-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; border-bottom: 1px solid #eee; }
+.subject-bar { width: 200px; height: 20px; background: #e0e0e0; border-radius: 10px; overflow: hidden; }
+.subject-bar-fill { height: 100%; border-radius: 10px; transition: width 1s; }
+
+/* Wrong answers review */
+.wrong-review { margin-top: 20px; }
+.wrong-item { padding: 15px; background: #fff3e0; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #ff9800; }
+.wrong-item .q-text { font-weight: 500; margin-bottom: 8px; }
+.wrong-item .your-answer { color: #c62828; }
+.wrong-item .correct-answer { color: #2e7d32; font-weight: bold; }
+
+/* Trends */
+.trend-item { padding: 15px; margin-bottom: 10px; background: #f5f5f5; border-radius: 8px; }
+.trend-item h4 { color: #1a237e; margin-bottom: 5px; }
+.trend-tag { display: inline-block; padding: 2px 10px; background: #ff9800; color: white; border-radius: 12px; font-size: 0.8em; margin-right: 5px; }
+
+/* Timer */
+.timer { font-size: 1.2em; font-weight: bold; color: #c62828; }
+
+/* Bookmark */
+.bookmark-btn {
+  background: none; border: none; cursor: pointer; font-size: 1.2em; color: #ccc;
+}
+.bookmark-btn.bookmarked { color: #f9a825; }
+
+/* Responsive */
+@media (max-width: 600px) {
+  .header h1 { font-size: 1.3em; }
+  .nav { gap: 5px; }
+  .nav button { padding: 8px 12px; font-size: 0.85em; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+th, td { padding: 8px 12px; border: 1px solid #ddd; text-align: left; }
+th { background: #e8eaf6; color: #1a237e; }
+tr:nth-child(even) { background: #f5f5f5; }
+
+.link-list a { color: #1a237e; text-decoration: none; display: block; padding: 8px 0; border-bottom: 1px solid #eee; }
+.link-list a:hover { color: #3f51b5; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>건축기사 필기 랜덤 퀴즈</h1>
+  <p>4/6 ~ 5/20 (45일) 합격 프로젝트</p>
+</div>
+
+<div class="nav">
+  <button class="active" onclick="showSection('plan')">학습 계획</button>
+  <button onclick="showSection('quiz')">랜덤 퀴즈</button>
+  <button onclick="showSection('mock')">모의고사</button>
+  <button onclick="showSection('wrong')">오답노트</button>
+  <button onclick="showSection('stats')">학습 통계</button>
+  <button onclick="showSection('trends')">최신 동향</button>
+</div>
+
+<div class="container">
+
+  <!-- Study Plan Section -->
+  <div id="plan" class="section active">
+    <div class="card">
+      <h2>45일 합격 학습 계획 (4/6 ~ 5/20)</h2>
+      <p style="margin-bottom:15px; color:#666;">건축기사 필기 5과목: 건축계획, 건축시공, 건축구조, 건축설비, 건축관계법규 (과목당 20문항, 총 100문항, 150분)</p>
+      <p style="margin-bottom:15px; background:#fff3e0; padding:12px; border-radius:8px;"><strong>합격기준:</strong> 과목당 40점 이상 + 전과목 평균 60점 이상</p>
+
+      <div class="plan-week">
+        <h4>1주차 (4/6 ~ 4/12) - 기초 다지기</h4>
+        <ul>
+          <li><span class="plan-date">4/6~4/7:</span> 1권 건축계획 이론 정독 + 핵심 키워드 정리</li>
+          <li><span class="plan-date">4/8~4/9:</span> 1권 건축시공 이론 정독 + 핵심 키워드 정리</li>
+          <li><span class="plan-date">4/10~4/11:</span> 2권 건축구조 이론 정독 (계산공식 별도 정리)</li>
+          <li><span class="plan-date">4/12:</span> 2권 건축설비 이론 정독 + 1주차 복습 퀴즈 50문제</li>
+        </ul>
+      </div>
+
+      <div class="plan-week">
+        <h4>2주차 (4/13 ~ 4/19) - 이론 완성</h4>
+        <ul>
+          <li><span class="plan-date">4/13~4/14:</span> 3권 건축관계법규 이론 정독 (조문 번호 암기)</li>
+          <li><span class="plan-date">4/15:</span> 건축계획 + 건축시공 기출문제 풀이 (2020년)</li>
+          <li><span class="plan-date">4/16:</span> 건축구조 + 건축설비 기출문제 풀이 (2020년)</li>
+          <li><span class="plan-date">4/17:</span> 건축관계법규 기출문제 풀이 (2020년)</li>
+          <li><span class="plan-date">4/18~4/19:</span> 전과목 오답 정리 + 약점 과목 집중 복습</li>
+        </ul>
+      </div>
+
+      <div class="plan-week">
+        <h4>3주차 (4/20 ~ 4/26) - 기출 1회독</h4>
+        <ul>
+          <li><span class="plan-date">4/20~4/21:</span> 2021년 1회 기출 전과목 풀이 + 오답 정리</li>
+          <li><span class="plan-date">4/22~4/23:</span> 2021년 2회 기출 전과목 풀이 + 오답 정리</li>
+          <li><span class="plan-date">4/24~4/25:</span> 2022년 1회 기출 전과목 풀이 + 오답 정리</li>
+          <li><span class="plan-date">4/26:</span> 2022년 2회 기출 전과목 풀이 + 오답 정리</li>
+        </ul>
+      </div>
+
+      <div class="plan-week">
+        <h4>4주차 (4/27 ~ 5/3) - 기출 2회독 + 취약점 보강</h4>
+        <ul>
+          <li><span class="plan-date">4/27~4/28:</span> 오답노트 기반 취약 유형 집중 학습</li>
+          <li><span class="plan-date">4/29~4/30:</span> 건축구조 계산문제 집중 풀이 (가장 어려운 과목)</li>
+          <li><span class="plan-date">5/1:</span> 건축관계법규 조문 암기 집중 (최신 개정 반영)</li>
+          <li><span class="plan-date">5/2~5/3:</span> 전범위 랜덤 퀴즈 200문제 (이 프로그램 활용)</li>
+        </ul>
+      </div>
+
+      <div class="plan-week">
+        <h4>5주차 (5/4 ~ 5/10) - 실전 모의고사</h4>
+        <ul>
+          <li><span class="plan-date">5/4~5/5:</span> 모의고사 1회 (100문제, 150분 타이머) + 채점/오답</li>
+          <li><span class="plan-date">5/6~5/7:</span> 모의고사 2회 + 오답 정리</li>
+          <li><span class="plan-date">5/8~5/9:</span> 모의고사 3회 + 오답 정리</li>
+          <li><span class="plan-date">5/10:</span> 과목별 40점 미만 과목 긴급 보강</li>
+        </ul>
+      </div>
+
+      <div class="plan-week">
+        <h4>6주차 (5/11 ~ 5/17) - 마무리 + 최종 점검</h4>
+        <ul>
+          <li><span class="plan-date">5/11~5/12:</span> 전체 오답노트 3회독 + 빈출 키워드 암기</li>
+          <li><span class="plan-date">5/13~5/14:</span> 최종 모의고사 (70점 이상 목표)</li>
+          <li><span class="plan-date">5/15~5/16:</span> 건축관계법규 최신 개정 사항 최종 점검</li>
+          <li><span class="plan-date">5/17:</span> 가벼운 복습 + 컨디션 조절</li>
+        </ul>
+      </div>
+
+      <div class="plan-week" style="border-left-color: #c62828;">
+        <h4>시험 직전 (5/18 ~ 5/20)</h4>
+        <ul>
+          <li><span class="plan-date">5/18:</span> 오답노트 핵심만 빠르게 훑기 + 공식 정리표 확인</li>
+          <li><span class="plan-date">5/19:</span> 가벼운 복습만 (과부하 금지) + 충분한 수면</li>
+          <li><span class="plan-date">5/20:</span> <strong>시험일 - 합격!</strong></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>과목별 학습 전략</h2>
+      <table>
+        <tr><th>과목</th><th>비중</th><th>난이도</th><th>전략</th></tr>
+        <tr><td>건축계획</td><td>20%</td><td>중</td><td>암기 위주, 기출 반복으로 유형 파악</td></tr>
+        <tr><td>건축시공</td><td>20%</td><td>중상</td><td>실무 용어 정리, 실기 연계 심화학습</td></tr>
+        <tr><td>건축구조</td><td>20%</td><td>상</td><td>계산공식 암기 필수, 신유형 대비</td></tr>
+        <tr><td>건축설비</td><td>20%</td><td>중</td><td>학습량 적으나 생소한 개념 정리 필요</td></tr>
+        <tr><td>건축관계법규</td><td>20%</td><td>중</td><td>조문 암기, 매년 유사 출제 활용</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- Quiz Section -->
+  <div id="quiz" class="section">
+    <div class="card">
+      <h2>랜덤 퀴즈</h2>
+      <div class="quiz-setup">
+        <select id="quizSubject">
+          <option value="all">전과목</option>
+          <option value="건축계획">건축계획</option>
+          <option value="건축시공">건축시공</option>
+          <option value="건축구조">건축구조</option>
+          <option value="건축설비">건축설비</option>
+          <option value="건축관계법규">건축관계법규</option>
+        </select>
+        <select id="quizCount">
+          <option value="10">10문제</option>
+          <option value="20" selected>20문제</option>
+          <option value="30">30문제</option>
+          <option value="50">50문제</option>
+        </select>
+        <button class="btn btn-primary" onclick="startQuiz()">시작</button>
+        <button class="btn btn-warning" onclick="startQuiz('wrong')">오답 재풀이</button>
+      </div>
+      <div id="quizArea"></div>
+    </div>
+  </div>
+
+  <!-- Mock Exam Section -->
+  <div id="mock" class="section">
+    <div class="card">
+      <h2>모의고사 (실전 환경)</h2>
+      <p style="margin-bottom:15px;">100문제, 150분 제한시간 - 실제 시험과 동일한 환경</p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="startMockExam()">모의고사 시작</button>
+        <button class="btn btn-danger" id="mockSubmitBtn" style="display:none;" onclick="submitMockExam()">제출하기</button>
+      </div>
+      <div id="mockTimer" style="margin-top:10px; display:none;">
+        <span class="timer" id="timerDisplay">02:30:00</span>
+        <div class="progress-bar"><div class="progress-fill" id="mockProgress" style="width:0%"></div></div>
+      </div>
+      <div id="mockArea"></div>
+    </div>
+  </div>
+
+  <!-- Wrong Answers Section -->
+  <div id="wrong" class="section">
+    <div class="card">
+      <h2>오답노트</h2>
+      <div style="margin-bottom:15px; display:flex; gap:10px; flex-wrap:wrap;">
+        <select id="wrongSubjectFilter">
+          <option value="all">전과목</option>
+          <option value="건축계획">건축계획</option>
+          <option value="건축시공">건축시공</option>
+          <option value="건축구조">건축구조</option>
+          <option value="건축설비">건축설비</option>
+          <option value="건축관계법규">건축관계법규</option>
+        </select>
+        <button class="btn btn-primary" onclick="showWrongAnswers()">조회</button>
+        <button class="btn btn-danger" onclick="clearWrongAnswers()">초기화</button>
+      </div>
+      <div id="wrongArea"></div>
+    </div>
+  </div>
+
+  <!-- Stats Section -->
+  <div id="stats" class="section">
+    <div class="card">
+      <h2>학습 통계</h2>
+      <div class="stats" id="statsOverview">
+        <div class="stat-box"><div class="stat-num" id="totalSolved">0</div><div class="stat-label">총 풀이 수</div></div>
+        <div class="stat-box"><div class="stat-num" id="totalCorrect">0</div><div class="stat-label">정답 수</div></div>
+        <div class="stat-box"><div class="stat-num" id="totalRate">0%</div><div class="stat-label">정답률</div></div>
+        <div class="stat-box"><div class="stat-num" id="studyDays">0</div><div class="stat-label">학습일</div></div>
+      </div>
+      <h3 style="margin-top:20px;">과목별 정답률</h3>
+      <div id="subjectStats"></div>
+    </div>
+  </div>
+
+  <!-- Trends Section -->
+  <div id="trends" class="section">
+    <div class="card">
+      <h2>2025-2026 최신 출제 동향</h2>
+
+      <div class="trend-item">
+        <h4><span class="trend-tag">중요</span> CBT 전환 이후 변화</h4>
+        <p>2022년 3회부터 CBT(컴퓨터 기반 시험)로 전환. 문제은행 방식으로 랜덤 출제되어 기출 복원이 어려워졌으나, 핵심 유형은 반복 출제됨.</p>
+      </div>
+
+      <div class="trend-item">
+        <h4><span class="trend-tag">건축구조</span> 신유형 증가</h4>
+        <p>과거 기출에서 벗어난 신유형 구조 문제가 증가 추세. KDS(한국구조기준) 기반 문제 출제. 내진설계, 제진/면진 관련 문제 빈출.</p>
+      </div>
+
+      <div class="trend-item">
+        <h4><span class="trend-tag">건축관계법규</span> 법규 개정 반영</h4>
+        <p>2024~2025년 건축법, 건축물의 피난/방화구조 등의 기준에 관한 규칙 개정사항 반영 필수. 특히 에너지절약설계기준 강화, 제로에너지건축물 관련 내용 주목.</p>
+      </div>
+
+      <div class="trend-item">
+        <h4><span class="trend-tag">건축설비</span> 친환경/에너지 관련</h4>
+        <p>제로에너지건축, 패시브하우스, 신재생에너지 설비, 건물에너지관리시스템(BEMS) 관련 문제 출제 증가 예상.</p>
+      </div>
+
+      <div class="trend-item">
+        <h4><span class="trend-tag">건축계획</span> BIM/스마트건설</h4>
+        <p>BIM(Building Information Modeling), 모듈러 건축, DfMA(제조/조립 고려 설계) 등 스마트건설 관련 개념 출제 가능성 증가.</p>
+      </div>
+
+      <div class="trend-item">
+        <h4><span class="trend-tag">건축시공</span> 안전관리 강화</h4>
+        <p>중대재해처벌법 시행으로 건설안전 관련 문제 비중 증가. 스마트 안전장비, 안전관리계획서 관련 내용 강화.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>유용한 학습 자료</h2>
+      <div class="link-list">
+        <a href="https://www.q-net.or.kr/crf005.do?id=crf00503&jmCd=1630" target="_blank">Q-net 건축기사 자격정보</a>
+        <a href="https://www.comcbt.com/xe/nf" target="_blank">건축기사 CBT 기출문제 (comcbt.com)</a>
+        <a href="https://www.gunsys.com/cbt_list/index.php?cbt=garchitect" target="_blank">도타비 문제은행 - 건축기사</a>
+        <a href="https://quz.co.kr/?pid=4&qid=34" target="_blank">건축기사 기출문제 CBT 모의고사</a>
+        <a href="https://archi.inup.co.kr/cbt/new_pattern_list.jsp?s_item_id=4" target="_blank">한솔아카데미 건축기사 기출</a>
+        <a href="https://www.machuda.kr/learning/certification/%EA%B1%B4%EC%B6%95%EA%B8%B0%EC%82%AC/written" target="_blank">맞추다 - 건축기사 문제풀이</a>
+        <a href="https://www.kinz.kr/subject/1246" target="_blank">킨즈 - 건축기사 기출문제</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============ QUESTION BANK ============
+const questions = [
+  // === 2022년 2회 건축계획 ===
+  {id:1, subject:"건축계획", year:"2022-2", question:"장애인/노인/임산부 등의 편의증진 보장에 관한 법령에 따른 편의시설 중 매개시설에 속하지 않는 것은?", options:["주출입구 접근로","유도 및 안내설비","장애인전용 주차구역","주출입구 높이차이 제거"], answer:1, explanation:"유도 및 안내설비는 매개시설이 아닌 안내시설에 해당합니다."},
+  {id:2, subject:"건축계획", year:"2022-2", question:"사무소 건축의 기둥간격 결정 요소와 가장 거리가 먼 것은?", options:["책상배치의 단위","주차배치의 단위","엘리베이터의 설치 대수","채광상 층높이에 의한 깊이"], answer:2, explanation:"엘리베이터 설치 대수는 기둥간격이 아닌 코어 계획에 관련됩니다."},
+  {id:3, subject:"건축계획", year:"2022-2", question:"우리나라 전통 한식주택에서 문꼴부분(개구부)의 면적이 큰 이유로 가장 적합한 것은?", options:["겨울의 방한을 위해서","하절기 고온다습을 견디기 위해서","출입하는데 편리하게 하기 위해서","상부의 하중을 효과적으로 지지하기 위해서"], answer:1, explanation:"한국의 고온다습한 여름철 환기를 위해 개구부를 크게 계획합니다."},
+  {id:4, subject:"건축계획", year:"2022-2", question:"공장건축의 레이아웃에 관한 설명으로 옳지 않은 것은?", options:["제품중심의 레이아웃은 대량생산에 유리하며 생산성이 높다","레이아웃이란 공장건축의 평면요소간의 위치 관계를 결정하는 것","고정식 레이아웃은 조선소와 같이 제품이 크고 수량이 적은 경우에 행해진다","중화학 공업 등 장치공업은 시설의 융통성이 크기 때문에 장래성 고려 불필요"], answer:3, explanation:"장치공업은 시설 변경이 어려워 장래성 고려가 반드시 필요합니다."},
+  {id:5, subject:"건축계획", year:"2022-2", question:"메조넷형 아파트에 관한 설명으로 옳지 않은 것은?", options:["다양한 평면구성이 가능하다","소규모 주택에서는 비경제적이다","통로면적이 감소되며 유효면적이 증대된다","복도와 엘리베이터홀은 각 층마다 계획된다"], answer:3, explanation:"메조넷형은 2개 층을 하나의 주거 단위로 사용하므로 복도가 격층에 설치됩니다."},
+  {id:6, subject:"건축계획", year:"2022-2", question:"고층밀집형 병원에 관한 설명으로 옳지 않은 것은?", options:["병동에서 조망을 확보할 수 있다","대지를 효과적으로 이용할 수 있다","각종 방재대책에 대한 비용이 높다","병원의 확장 등 성장변화에 대한 대응이 용이하다"], answer:3, explanation:"고층밀집형은 확장이 어렵고 성장변화 대응이 곤란합니다."},
+  {id:7, subject:"건축계획", year:"2022-2", question:"주당 평균 40시간 수업하는 학교에서 음악실 수업이 총 20시간이며 이 중 15시간은 음악시간, 5시간은 학급토론시간이면 이용률과 순수율은?", options:["이용률 37.5%, 순수율 75%","이용률 50%, 순수율 75%","이용률 75%, 순수율 37.5%","이용률 75%, 순수율 50%"], answer:1, explanation:"이용률 = 20/40 = 50%, 순수율 = 15/20 = 75%"},
+  {id:8, subject:"건축계획", year:"2022-2", question:"극장건축에서 무대의 제일 뒤에 설치되는 무대 배경용의 벽은?", options:["사이클로라마","플라이 로프트","플라이 갤러리","그리드 아이언"], answer:0, explanation:"사이클로라마(cyclorama)는 무대 뒤쪽에 설치하는 배경용 곡면 벽입니다."},
+  {id:9, subject:"건축계획", year:"2022-2", question:"도서관의 출납시스템 중 자유개가식에 관한 설명으로 옳은 것은?", options:["도서의 유지 관리가 용이하다","책의 내용 파악 및 선택이 자유롭다","대출절차가 복잡하고 관원의 작업량이 많다","열람자가 서가에서 표지만 볼 수 있다"], answer:1, explanation:"자유개가식은 열람자가 직접 서가에 접근하여 책을 자유롭게 선택할 수 있습니다."},
+  {id:10, subject:"건축계획", year:"2022-2", question:"미술관 전시실의 순회형식 중 연속순로 형식에 관한 설명으로 옳은 것은?", options:["각 실을 필요시 독립적으로 폐쇄 가능","2, 3개 층의 입체적 방법은 불가능","많은 실을 순서별로 통해야 하나 공간절약의 이점이 있다","중심부에 큰 홀을 두고 주위에 전시실 배치"], answer:2, explanation:"연속순로 형식은 각 실을 순서대로 통과하며 관람하는 방식입니다."},
+  {id:11, subject:"건축계획", year:"2022-2", question:"서양 건축양식의 역사적 순서가 옳은 것은?", options:["로마->로마네스크->고딕->르네상스->바로크","로마->고딕->로마네스크->르네상스->바로크","로마->로마네스크->고딕->바로크->르네상스","로마->고딕->로마네스크->바로크->르네상스"], answer:0, explanation:"로마(BC~AD 4C) -> 로마네스크(10~12C) -> 고딕(12~15C) -> 르네상스(15~16C) -> 바로크(17~18C)"},
+  {id:12, subject:"건축계획", year:"2022-2", question:"르네상스 교회 건축양식의 일반적 특징으로 옳은 것은?", options:["타원형 등 곡선평면 사용하여 동적이고 극적인 공간연출","수평을 강조하며 정사각형, 원 등 사용하여 유심적 공간구성","직사각형 평면구성으로 볼트구조의 지붕, 종탑 설치","로마네스크의 반원아치를 발전시킨 첨두형 아치 사용"], answer:1, explanation:"르네상스는 수평선 강조, 대칭, 비례를 중시하며 집중식 평면을 사용합니다."},
+  {id:13, subject:"건축계획", year:"2022-2", question:"아파트의 평면형식에 관한 설명으로 옳지 않은 것은?", options:["홀형은 통행부 면적이 작아 건물 이용도가 높다","중복도형은 대지 이용률이 높으나 프라이버시가 좋지 않다","집중형은 채광/통풍 조건이 좋아 기계적 환경조절이 불필요하다","홀형은 계단실 또는 엘리베이터 홀에서 직접 주거 단위로 들어가는 형식"], answer:2, explanation:"집중형은 중앙에 코어를 두므로 채광/통풍이 불리하여 기계적 환경조절이 필요합니다."},
+  {id:14, subject:"건축계획", year:"2022-2", question:"페리의 근린주구이론의 내용으로 옳지 않은 것은?", options:["상점가를 주요도로의 결절점에 배치","내부 가로망은 통과교통에 사용되지 않도록 계획","간선도로에 의해 구획","하나의 중학교가 필요한 규모"], answer:3, explanation:"페리의 근린주구이론에서는 초등학교 1개를 기준으로 합니다."},
+  {id:15, subject:"건축계획", year:"2022-2", question:"극장건축의 음향계획에 관한 설명으로 옳지 않은 것은?", options:["발코니 계획은 가급적 피하는 것이 좋다","음의 반복 반사를 피하기 위해 원형 평면이 좋다","무대 가까운 벽은 반사체, 먼 곳은 흡음재 배치","양쪽 벽은 무대 음을 객석 뒷부분까지 반사 보강"], answer:1, explanation:"원형 평면은 음의 집중과 반복 반사를 일으키므로 피해야 합니다."},
+  {id:16, subject:"건축계획", year:"2022-2", question:"그리스 건축 오더 중 도릭 오더 구성에 속하지 않는 것은?", options:["볼류트(Volute)","프리즈(Frieze)","아바쿠스(Abacus)","에키누스(Echinus)"], answer:0, explanation:"볼류트는 이오닉 오더의 특징적인 소용돌이 장식입니다."},
+  {id:17, subject:"건축계획", year:"2022-2", question:"오피스 랜드스케이프(office landscape)에 관한 설명으로 옳지 않은 것은?", options:["외부조경면적이 확대된다","작업의 폐쇄성이 저하된다","사무능률의 향상을 도모한다","공간의 효율적 이용이 가능하다"], answer:0, explanation:"오피스 랜드스케이프는 실내 사무공간 배치 개념으로 외부조경과 무관합니다."},
+  {id:18, subject:"건축계획", year:"2022-2", question:"주심포식 건물이 아닌 것은?", options:["강릉 객사문","서울 남대문","수덕사 대웅전","무위사 극락전"], answer:1, explanation:"서울 남대문(숭례문)은 다포식 건물입니다."},
+
+  // === 2022년 2회 건축시공 ===
+  {id:19, subject:"건축시공", year:"2022-2", question:"목공사에 사용되는 철물에 관한 설명으로 옳지 않은 것은?", options:["감잡이쇠는 큰 보에 걸쳐 작은 보를 받게 한다","못 길이는 박아대는 재두께의 2.5배 이상","볼트 구멍은 볼트지름보다 3mm 이상 커서는 안 된다","듀벨은 전단력, 볼트는 인장력을 분담"], answer:0, explanation:"감잡이쇠와 안장쇠의 설명이 바뀌어 있습니다."},
+  {id:20, subject:"건축시공", year:"2022-2", question:"지명 경쟁 입찰을 택하는 가장 중요한 이유는?", options:["공사비의 절감","양질의 시공 결과 기대","준공기일의 단축","공사 감리의 편리"], answer:1, explanation:"지명 경쟁 입찰은 능력 있는 업체를 선정하여 양질의 시공을 기대하기 위함입니다."},
+  {id:21, subject:"건축시공", year:"2022-2", question:"실의 크기 조절이 필요한 경우 칸막이 기능을 하기 위해 만든 병풍 모양의 문은?", options:["여닫이문","자재문","미서기문","홀딩 도어"], answer:3, explanation:"홀딩 도어(folding door)는 접이식으로 칸막이 기능을 합니다."},
+  {id:22, subject:"건축시공", year:"2022-2", question:"강제 배수 공법으로 케이싱 파이프를 삽입하여 지하수를 펌프 배수하는 공법은?", options:["집수정 공법","웰 포인트 공법","리버스 서큘레이션 공법","전기 삼투 공법"], answer:1, explanation:"웰 포인트 공법은 다수의 웰 포인트를 지중에 삽입하여 강제 배수하는 공법입니다."},
+  {id:23, subject:"건축시공", year:"2022-2", question:"기계가 위치한 곳보다 높은 곳의 굴착에 가장 적당한 건설기계는?", options:["Dragline","Back hoe","Power Shovel","Scraper"], answer:2, explanation:"Power Shovel은 기계 위치보다 높은 곳을 굴착하는 데 적합합니다."},
+  {id:24, subject:"건축시공", year:"2022-2", question:"스프레이 도장방법에 관한 설명으로 옳지 않은 것은?", options:["도장거리는 300mm를 표준","2회분의 도막 두께를 한 번에 도장하지 않는다","각 회의 스프레이 방향은 전회의 방향에 평행","스프레이 너비의 1/3 정도를 겹쳐 뿜는다"], answer:2, explanation:"각 회의 스프레이 방향은 전회의 방향에 직각으로 진행해야 합니다."},
+  {id:25, subject:"건축시공", year:"2022-2", question:"벽체/보 거푸집에서 일정한 간격을 유지시키며 콘크리트 측압을 지지하는 부재는?", options:["인서트","컬럼밴드","폼타이","턴버클"], answer:2, explanation:"폼타이(form tie)는 거푸집 간격 유지와 측압 저항 역할을 합니다."},
+  {id:26, subject:"건축시공", year:"2022-2", question:"커튼월(curtain wall)에 관한 설명으로 옳지 않은 것은?", options:["주로 내력벽에 사용된다","공장생산이 가능하다","고층건물에 많이 사용된다","용접이나 볼트조임으로 구조물에 고정"], answer:0, explanation:"커튼월은 비내력벽(비구조 외벽)입니다."},
+  {id:27, subject:"건축시공", year:"2022-2", question:"공사감리자의 업무에 해당되지 않는 것은?", options:["건축자재 기준 적합 여부 확인","상세시공도면의 작성","공사현장 안전관리지도","품질시험 실시여부 및 성과 검토/확인"], answer:1, explanation:"상세시공도면의 작성은 시공자의 업무입니다."},
+  {id:28, subject:"건축시공", year:"2022-2", question:"석고 플라스터에 관한 설명으로 옳지 않은 것은?", options:["경화지연제를 넣어 경화시간 조절","경화/건조 시 치수 안정성과 내화성 우수","공기 중의 탄산가스를 흡수하여 표면부터 경화","시공 중 통풍 피하고 경화 후 적당한 통풍"], answer:2, explanation:"탄산가스 흡수 경화는 석회 플라스터의 특징입니다. 석고는 수화반응으로 경화됩니다."},
+  {id:29, subject:"건축시공", year:"2022-2", question:"미장 공사에서 균열 방지를 위한 고려사항 중 옳지 않은 것은?", options:["바름면의 급속한 건조를 피한다","2회의 바름 두께는 가급적 얇게 한다","쇠 흙손질을 충분히 한다","정벌바름은 초벌바름보다 부배합으로 한다"], answer:3, explanation:"정벌바름은 초벌바름보다 부배합이 아닌 빈배합(시멘트량이 적은)으로 해야 합니다."},
+  {id:30, subject:"건축시공", year:"2022-2", question:"고강도 콘크리트에 관한 내용으로 옳지 않은 것은?", options:["설계기준압축강도 40MPa 이상","고성능 감수제의 단위량은 시험에 의해 결정","단위수량은 가능한 한 작게","기상 변화에 관계없이 공기연행제 사용이 원칙"], answer:3, explanation:"공기연행제는 동결융해 대비용으로, 고강도 콘크리트에서는 강도 저하를 초래하므로 무조건 사용하지 않습니다."},
+  {id:31, subject:"건축시공", year:"2022-2", question:"가장 상세한 공사비 산출이 가능한 견적방법은?", options:["개산견적","명세견적","입찰견적","실행견적"], answer:1, explanation:"명세견적은 공사 항목별로 수량과 단가를 상세히 산출하는 가장 정밀한 견적방법입니다."},
+  {id:32, subject:"건축시공", year:"2022-2", question:"벽돌에 생기는 백화 방지 방법으로 옳지 않은 것은?", options:["10% 이하 흡수율의 양질 벽돌 사용","벽돌면 상부에 빗물막이 설치","파라핀 도료를 발라 염류 방지","줄눈 모르타르에 석회를 넣어 바른다"], answer:3, explanation:"석회는 오히려 백화의 원인이 되므로 줄눈 모르타르에 넣지 않아야 합니다."},
+  {id:33, subject:"건축시공", year:"2022-2", question:"턴키도급에 관한 설명으로 옳은 것은?", options:["실비청산 보수가산 도급","정액도급","공동도급","기업/금융/토지조달/설계/시공 모든 요소를 포괄하여 발주"], answer:3, explanation:"턴키(Turn-key)도급은 설계부터 시공까지 모든 것을 일괄 도급하는 방식입니다."},
+  {id:34, subject:"건축시공", year:"2022-2", question:"서로 다른 종류의 금속재 접촉 시 부식성이 큰 순서로 옳은 것은?", options:["알루미늄>철>주석>구리","주석>철>알루미늄>구리","철>주석>구리>알루미늄","구리>철>알루미늄>주석"], answer:0, explanation:"이온화 경향이 큰 금속일수록 부식성이 큽니다: 알루미늄 > 철 > 주석 > 구리"},
+  {id:35, subject:"건축시공", year:"2022-2", question:"프리스트레스트 콘크리트에 관한 옳은 설명은?", options:["진공매트로 수분과 공기를 제거한 것","공장에서 철재거푸집으로 제작한 기성제품","포스트텐션은 강선을 압축하여 인장력으로 작용","장스팬 적용 가능하며 자중이 경감된다"], answer:3, explanation:"PSC는 장스팬에 적용 가능하고, 단면을 작게 하여 자중을 줄일 수 있습니다."},
+  {id:36, subject:"건축시공", year:"2022-2", question:"포틀랜드시멘트 화학성분 중 1일 이내 수화를 지배하며 응결이 가장 빠른 것은?", options:["알루민산 3석회(C3A)","알루민산철 4석회(C4AF)","규산 3석회(C3S)","규산 2석회(C2S)"], answer:0, explanation:"C3A(알루민산 3석회)는 수화열이 가장 크고 응결이 가장 빠릅니다."},
+
+  // === 2022년 2회 건축구조 ===
+  {id:37, subject:"건축구조", year:"2022-2", question:"고장력볼트접합에 관한 설명으로 옳지 않은 것은?", options:["유효단면적당 응력이 크며 피로강도가 작다","강한 조임력으로 너트 풀림이 생기지 않는다","응력방향이 바뀌어도 혼란이 일어나지 않는다","마찰접합, 지압접합, 인장접합이 있다"], answer:0, explanation:"고장력볼트는 피로강도가 크며(높습니다), 피로강도가 작다는 것은 틀린 설명입니다."},
+  {id:38, subject:"건축구조", year:"2022-2", question:"지진 대응 기술 중 제진(製震)에 관한 옳지 않은 설명은?", options:["기존 건물의 구조형식에 좌우되지 않는다","지반종류에 의한 제약을 받지 않는다","소형 건물에 일반적으로 많이 적용된다","댐퍼 등을 사용하여 흔들림을 효과적으로 제어"], answer:2, explanation:"제진은 주로 중대형 건물에 적용되며, 소형 건물에는 비경제적입니다."},
+  {id:39, subject:"건축구조", year:"2022-2", question:"콘크리트구조 보수/보강 설계에 관한 옳지 않은 설명은?", options:["보수는 타당한 보수설계에 근거하여야 한다","구조체 조사하여 손상 원인/정도/저항내력 파악","책임구조기술자는 품질관리검사를 시행","보강설계 시 사용성/내구성은 고려하지 않고 구조내하력 증가만 반영"], answer:3, explanation:"보강설계 시 사용성과 내구성도 함께 고려해야 합니다."},
+  {id:40, subject:"건축구조", year:"2022-2", question:"1방향 RC 슬래브의 수축/온도철근에 관한 기준으로 옳지 않은 것은?", options:["이형철근 및 용접철망의 철근비는 0.0014 이상","fy가 400MPa 초과 시 별도 산정","수축온도철근 간격은 슬래브 두께의 6배 이하, 600mm 이하","fy를 발휘할 수 있도록 정착"], answer:2, explanation:"수축/온도철근의 간격은 슬래브 두께의 5배 이하, 또한 450mm 이하입니다."},
+  {id:41, subject:"건축구조", year:"2022-2", question:"연약 지반 대책 중 하부구조 조치사항으로 옳지 않은 것은?", options:["동일 건물의 기초에 이질 지정을 둔다","경질지반에 기초판을 지지한다","지하실을 설치한다","경질지반이 깊을 때 마찰말뚝 사용"], answer:0, explanation:"동일 건물에 이질 지정(다른 종류의 기초)을 두면 부동침하가 발생합니다."},
+  {id:42, subject:"건축구조", year:"2022-2", question:"영구히 흙에 묻혀 있는 현장치기 콘크리트의 최소 피복두께는?", options:["100mm","75mm","50mm","40mm"], answer:1, explanation:"흙에 접하여 영구히 묻히는 콘크리트는 최소 피복두께 75mm입니다."},
+  {id:43, subject:"건축구조", year:"2022-2", question:"철골구조 주각부의 구성요소가 아닌 것은?", options:["커버 플레이트","앵커볼트","리브 플레이트","베이스 플레이트"], answer:0, explanation:"커버 플레이트는 주각부가 아닌 기둥/보 접합부의 보강재입니다."},
+  {id:44, subject:"건축구조", year:"2022-2", question:"양단 힌지 길이 6m H-300x300x10x15 기둥이 중앙에서 약축방향 가새 지지 시 설계용 세장비는? (rx=131mm, ry=75.1mm)", options:["39.9","45.8","58.2","66.3"], answer:1, explanation:"약축: Ly=3m(가새로 반으로), KLy/ry = 3000/75.1 = 39.9. 강축: KLx/rx = 6000/131 = 45.8. 큰 값 45.8이 설계용 세장비."},
+  {id:45, subject:"건축구조", year:"2022-2", question:"과도한 처짐에 의해 손상되기 쉬운 비구조 요소를 지지하지 않는 바닥의 활하중에 의한 순간처짐 한계는?", options:["L/180","L/240","L/360","L/480"], answer:2, explanation:"활하중에 의한 순간처짐 한계는 L/360입니다."},
+
+  // === 2022년 2회 건축설비 ===
+  {id:46, subject:"건축설비", year:"2022-2", question:"배수관의 관경과 구배에 관한 옳지 않은 설명은?", options:["완만한 구배는 세정력 저하","관경을 크게 할수록 배수능력 향상","구배가 너무 급하면 고형물이 남는다","구배가 급하면 관로 수류에 의한 파손 우려"], answer:1, explanation:"관경이 지나치게 크면 유속이 저하되어 오히려 배수능력이 감소합니다."},
+  {id:47, subject:"건축설비", year:"2022-2", question:"열관류율 K=2.5W/m2K인 벽체 양쪽 공기온도 20도C와 0도C일 때, 1m2당 이동열량은?", options:["25W","50W","100W","200W"], answer:1, explanation:"Q = K x A x (t1-t2) = 2.5 x 1 x (20-0) = 50W"},
+  {id:48, subject:"건축설비", year:"2022-2", question:"점광원과 1m 떨어진 곳의 직각면 조도가 800lx일 때, 4m 떨어진 곳의 직각면 조도는?", options:["50lx","100lx","150lx","200lx"], answer:0, explanation:"조도는 거리의 제곱에 반비례: 800 x (1/4)^2 = 800/16 = 50lx"},
+  {id:49, subject:"건축설비", year:"2022-2", question:"습공기를 가열했을 때 변화하지 않는 상태값은?", options:["엔탈피","습구온도","절대습도","상대습도"], answer:2, explanation:"가열 시 절대습도(수분량)는 변하지 않으며, 상대습도만 낮아집니다."},
+  {id:50, subject:"건축설비", year:"2022-2", question:"증기난방에 관한 옳지 않은 설명은?", options:["온수난방 대비 예열시간이 짧다","한랭지에서 동결 우려가 작다","증기해머로 소음 발생","부하변동에 따른 실내방열량 제어가 용이하다"], answer:3, explanation:"증기난방은 온수난방에 비해 방열량 제어가 어렵습니다."},
+  {id:51, subject:"건축설비", year:"2022-2", question:"2중덕트방식에 관한 옳지 않은 설명은?", options:["전공기 방식에 속한다","덕트 2개 계통으로 설비비가 많다","부하특성이 다른 다수의 실/존에 적용 가능","혼합상자가 필요없어 소음과 진동이 적다"], answer:3, explanation:"2중덕트방식은 냉풍과 온풍을 혼합하는 혼합상자(mixing box)가 반드시 필요합니다."},
+  {id:52, subject:"건축설비", year:"2022-2", question:"자연환기에 관한 옳은 설명은?", options:["풍력환기량은 풍속에 반비례","풍력환기량은 유량계수에 비례","중력환기량은 두 개구부 수직거리에 반비례","중력환기 시 공기는 상부에서 들어와 하부로 나간다"], answer:1, explanation:"풍력환기량은 유량계수(C), 개구부 면적(A), 풍속(V)에 비례합니다."},
+  {id:53, subject:"건축설비", year:"2022-2", question:"잔향시간에 관한 옳은 설명은?", options:["흡음력이 높을수록 잔향시간이 길어진다","잔향시간을 길게 하려면 공간 용적을 작게","음향청취 공간이 음성전달 공간보다 잔향시간이 짧아야 한다","잔향시간은 음원이나 수음점 위치에 상관없이 일정하다"], answer:3, explanation:"잔향시간은 확산음장을 가정하여 구해진 것으로, 원리적으로 음원/수음점 위치에 무관합니다."},
+  {id:54, subject:"건축설비", year:"2022-2", question:"발전기에 적용되는 유도기전력의 방향을 알기 위한 법칙은?", options:["오옴의 법칙","키르히호프의 법칙","플레밍의 왼손 법칙","플레밍의 오른손 법칙"], answer:3, explanation:"플레밍의 오른손 법칙은 발전기의 유도기전력 방향을 결정합니다."},
+  {id:55, subject:"건축설비", year:"2022-2", question:"현열부하 620W, 잠열부하 155W일 경우 현열비는?", options:["0.2","0.25","0.4","0.8"], answer:3, explanation:"현열비(SHF) = 현열/(현열+잠열) = 620/(620+155) = 620/775 = 0.8"},
+  {id:56, subject:"건축설비", year:"2022-2", question:"열에너지에 의해 냉동효과를 얻는 냉동기는?", options:["원심식 냉동기","흡수식 냉동기","스크류식 냉동기","왕복동식 냉동기"], answer:1, explanation:"흡수식 냉동기는 기계적 에너지 대신 열에너지(증기, 온수 등)로 냉동합니다."},
+  {id:57, subject:"건축설비", year:"2022-2", question:"배수트랩의 봉수 파손 방지 방법으로 옳지 않은 것은?", options:["자기사이펀 방지를 위해 S트랩 설치","유도사이펀 방지를 위해 도피통기관 설치","증발 방지를 위해 봉수 보급수 장치 설치","역압 분출방지를 위해 수직관 하단에 통기관 설치"], answer:0, explanation:"S트랩은 오히려 자기사이펀을 일으키기 쉬운 형태입니다. P트랩이 더 적합합니다."},
+
+  // === 2022년 2회 건축관계법규 ===
+  {id:58, subject:"건축관계법규", year:"2022-2", question:"막다른 도로 길이가 30m인 경우 건축법상 도로의 최소 너비는?", options:["2m","3m","4m","6m"], answer:2, explanation:"막다른 도로 길이 35m 미만: 너비 4m 이상이어야 합니다."},
+  {id:59, subject:"건축관계법규", year:"2022-2", question:"높이 31m를 넘는 최대바닥면적 4500m2인 건축물의 비상용 승강기 최소 대수는?", options:["1대","2대","3대","5대"], answer:1, explanation:"바닥면적 1500m2 이하: 1대, 1500m2 초과 시 3000m2 이내마다 1대 추가. 4500m2 = 1 + 1 = 2대"},
+  {id:60, subject:"건축관계법규", year:"2022-2", question:"대지에 조경 등의 조치를 아니할 수 있는 건축물이 아닌 것은?", options:["축사","녹지지역에 건축하는 건축물","연면적 합계 1000m2인 공장","면적 5000m2인 대지에 건축하는 공장"], answer:3, explanation:"면적 5000m2 이상 대지의 공장은 조경이 필요합니다."},
+  {id:61, subject:"건축관계법규", year:"2022-2", question:"건축물의 바닥면적 산정 기준에서 옳지 않은 것은?", options:["지상층 어린이놀이터는 바닥면적 불산입","필로티 공중통행/차량통행/주차 전용 시 불산입","벽기둥 없는 건축물은 지붕끝에서 수평거리 1.5m 후퇴","외단열 건축물은 내측 내력벽 중심선 기준"], answer:2, explanation:"지붕 끝부분에서 수평거리 1m를 후퇴한 선입니다(1.5m가 아님)."},
+  {id:62, subject:"건축관계법규", year:"2022-2", question:"특별피난계단 구조 기준으로 옳지 않은 것은?", options:["예비전원에 의한 조명설비","내화구조로 피난층 또는 지상까지 직접 연결","출입구 유효너비 0.9m 이상","계단실의 노대/부속실 접하는 창문 면적 3m2 이하"], answer:3, explanation:"특별피난계단의 노대/부속실에 접하는 부분은 내화구조의 벽으로 구획해야 합니다."},
+  {id:63, subject:"건축관계법규", year:"2022-2", question:"용도지구에 속하지 않는 것은?", options:["경관지구","미관지구","방재지구","취락지구"], answer:1, explanation:"미관지구는 2013년 폐지되어 경관지구로 통합되었습니다."},
+  {id:64, subject:"건축관계법규", year:"2022-2", question:"지하층 비상탈출구의 유효너비 및 유효높이는? (주택 아닌 경우)", options:["너비 0.5m 이상, 높이 1.0m 이상","너비 0.5m 이상, 높이 1.5m 이상","너비 0.75m 이상, 높이 1.0m 이상","너비 0.75m 이상, 높이 1.5m 이상"], answer:3, explanation:"비상탈출구: 유효너비 0.75m 이상, 유효높이 1.5m 이상"},
+  {id:65, subject:"건축관계법규", year:"2022-2", question:"공개공지 등을 설치해야 하는 대상 지역에 속하지 않는 것은?", options:["준공업지역","준주거지역","일반주거지역","전용주거지역"], answer:3, explanation:"전용주거지역은 공개공지 설치 대상 지역이 아닙니다."},
+  {id:66, subject:"건축관계법규", year:"2022-2", question:"건축물의 용도 연결이 옳지 않은 것은?", options:["주유소 : 자동차 관련시설","야외음악당 : 관광 휴게시설","치과의원 : 제1종 근린생활시설","일반음식점 : 제2종 근린생활시설"], answer:0, explanation:"주유소는 위험물 저장 및 처리시설입니다."},
+  {id:67, subject:"건축관계법규", year:"2022-2", question:"건축법령상 용어 정의가 옳지 않은 것은?", options:["초고층: 50층 이상 또는 200m 이상","증축: 건축면적/연면적/층수/높이를 늘리는 것","개축: 천재지변 등으로 멸실된 경우 종전 규모로 다시 축조","부속건축물: 주된 건축물과 분리된 부속용도의 건축물"], answer:2, explanation:"개축은 기존 건축물의 전부 또는 일부를 철거하고 종전 규모로 다시 축조하는 것입니다. 멸실은 '재축'에 해당합니다."},
+  {id:68, subject:"건축관계법규", year:"2022-2", question:"주요구조부를 내화구조로 해야 하는 대상이 아닌 것은?", options:["공장 바닥면적 합계 500m2","판매시설 바닥면적 합계 500m2","창고시설 바닥면적 합계 500m2","문화/집회시설 중 전시장 바닥면적 합계 500m2"], answer:0, explanation:"공장은 바닥면적 합계 2000m2 이상이어야 내화구조 대상입니다."},
+  {id:69, subject:"건축관계법규", year:"2022-2", question:"채광/환기를 위한 창문 등의 설치 대상에 속하지 않는 것은?", options:["의료시설의 병실","숙박시설의 객실","업무시설 중 사무소의 사무실","교육연구시설 중 학교의 교실"], answer:2, explanation:"사무실은 채광/환기 의무 설치 대상이 아닙니다."},
+
+  // === 2021년 1회 건축계획 ===
+  {id:70, subject:"건축계획", year:"2021-1", question:"쇼핑센터 몰 계획에 관한 옳지 않은 설명은?", options:["전문점들과 중심상점의 주출입구는 몰에 면하도록 한다","몰에는 자연광을 끌어들여 외부공간 같은 성격","다층 계획 시 시야의 개방감을 고려","중심상점들 사이의 몰 길이는 100m 초과 금지"], answer:3, explanation:"몰의 길이는 200m를 초과하지 않도록 합니다. 100m가 아닙니다."},
+  {id:71, subject:"건축계획", year:"2021-1", question:"특수전시기법 중 연속적 주제, 선적 표현, 맥락이 중요한 것은?", options:["아일랜드 전시","파노라마 전시","하모니카 전시","디오라마 전시"], answer:1, explanation:"파노라마 전시는 연속적 주제를 선적(linear)으로 표현하는 기법입니다."},
+  {id:72, subject:"건축계획", year:"2021-1", question:"극장 평면형식 중 근거리 관람, 다수 수용, 배경이 불필요한 것은?", options:["애리너형","가변형","프로시니엄형","오픈 스테이지형"], answer:0, explanation:"애리너형(원형극장)은 관객이 무대를 둘러싸 근거리 관람이 가능하고 배경이 불필요합니다."},
+  {id:73, subject:"건축계획", year:"2021-1", question:"아파트 형식에 관한 옳지 않은 설명은?", options:["계단실형은 거주의 프라이버시가 높다","편복도형은 복도에서 각 세대로 진입","메조넷형은 평면구성의 제약이 적다","플랫형은 각 세대가 동일한 층에 배치"], answer:2, explanation:"메조넷형은 2개 층을 사용하므로 오히려 평면구성의 제약이 있을 수 있으며, 소규모에서는 비경제적입니다."},
+  {id:74, subject:"건축계획", year:"2021-1", question:"단독주택 현관 위치 결정에 가장 영향을 미치는 것은?", options:["방위","주택의 층수","거실의 위치","도로와의 관계"], answer:3, explanation:"현관 위치는 도로(진입로)와의 관계가 가장 큰 영향을 미칩니다."},
+  {id:75, subject:"건축계획", year:"2021-1", question:"고대 그리스 기둥 양식에 포함되지 않는 것은?", options:["도리아식","코린트식","컴포지트식","이오니아식"], answer:2, explanation:"컴포지트식은 로마 시대에 이오닉과 코린트를 결합한 양식입니다."},
+
+  // === 2021년 1회 건축시공 ===
+  {id:76, subject:"건축시공", year:"2021-1", question:"건축주가 단일 업체를 선정하여 발주하는 입찰 방식은?", options:["공개경쟁입찰","지명경쟁입찰","제한경쟁입찰","특명(수의계약)입찰"], answer:3, explanation:"특명입찰(수의계약)은 발주자가 특정 업체를 지정하여 계약하는 방식입니다."},
+  {id:77, subject:"건축시공", year:"2021-1", question:"문 자동폐쇄장치는?", options:["도어 체크","도어 홀더","피봇 힌지","도어 체인"], answer:0, explanation:"도어 체크(door check/closer)는 문을 자동으로 닫히게 하는 장치입니다."},
+
+  // === 2021년 1회 건축설비 ===
+  {id:78, subject:"건축설비", year:"2021-1", question:"극장 환기량 계산 (2000명, 20도C 실내) 시 필요 환기량이 가장 가까운 것은?", options:["약 15000m3/h","약 21222m3/h","약 28000m3/h","약 35000m3/h"], answer:1, explanation:"CO2 발생량 기반 필요환기량 계산 결과 약 21,222m3/h입니다."},
+  {id:79, subject:"건축설비", year:"2021-1", question:"플러시 밸브식 대변기에 관한 옳은 설명은?", options:["연속사용이 가능하다","급수관경과 압력 제한이 있다","공공시설에 주로 채용","낙차에 의한 수압 방식"], answer:0, explanation:"플러시 밸브식은 수조가 필요 없어 연속 사용이 가능합니다."},
+
+  // === 건축관계법규 추가 ===
+  {id:80, subject:"건축관계법규", year:"2021-1", question:"조경이 필요한 대지면적 기준은?", options:["100m2 이상","200m2 이상","300m2 이상","500m2 이상"], answer:1, explanation:"면적 200m2 이상의 대지에 건축을 하는 경우 조경 등의 조치를 해야 합니다."},
+  {id:81, subject:"건축관계법규", year:"2021-1", question:"일조 확보를 위한 높이제한에서 높이 9m 이하 부분은 인접 대지경계선으로부터 얼마 이상?", options:["1m","1.5m","2m","3m"], answer:1, explanation:"높이 9m 이하: 인접 대지경계선으로부터 1.5m 이상"},
+  {id:82, subject:"건축관계법규", year:"2021-1", question:"비상용승강기 승강장 바닥면적(옥내)은 최소 얼마 이상?", options:["3m2","5m2","6m2","10m2"], answer:2, explanation:"비상용승강기의 승강장 바닥면적은 옥내 기준 6m2 이상이어야 합니다."},
+
+  // === 최신 동향 기반 보충 문제 ===
+  {id:83, subject:"건축설비", year:"최신", question:"제로에너지건축물 인증등급에 대한 설명으로 옳은 것은?", options:["에너지자립률 20% 이상이면 1등급","에너지자립률은 신재생에너지 생산량/에너지소비량으로 산정","냉방에너지만을 대상으로 평가","인증 유효기간은 3년"], answer:1, explanation:"에너지자립률 = 신재생에너지 생산량 / 1차 에너지 소비량 x 100(%)"},
+  {id:84, subject:"건축설비", year:"최신", question:"건물에너지관리시스템(BEMS)에 관한 설명으로 옳지 않은 것은?", options:["에너지 사용을 모니터링/분석/제어","건물 에너지 효율을 최적화","수동으로 에너지 데이터를 수집하는 시스템","실시간 에너지 소비 현황을 파악"], answer:2, explanation:"BEMS는 자동으로 에너지 데이터를 수집/분석하는 시스템입니다."},
+  {id:85, subject:"건축계획", year:"최신", question:"BIM(Building Information Modeling)에 관한 설명으로 옳지 않은 것은?", options:["3D 모델 기반의 건축 정보 관리","설계/시공/유지관리 전 단계에 활용","2D 도면만 생성 가능한 시스템","간섭 체크(Clash Detection)가 가능"], answer:2, explanation:"BIM은 3D 모델 기반으로 2D 도면은 물론 물량산출, 공정관리 등 다양한 기능을 제공합니다."},
+  {id:86, subject:"건축계획", year:"최신", question:"모듈러 건축(Modular Construction)에 관한 설명으로 옳지 않은 것은?", options:["공장에서 유닛을 제작하여 현장에서 조립","공사기간 단축 효과","현장 폐기물 감소","현장 시공에 비해 설계 자유도가 높다"], answer:3, explanation:"모듈러 건축은 규격화된 유닛으로 인해 설계 자유도는 현장 시공보다 제한적입니다."},
+  {id:87, subject:"건축시공", year:"최신", question:"중대재해처벌법에서 건설업의 안전보건관리체계에 포함되지 않는 것은?", options:["안전보건 목표와 경영방침 설정","안전보건 전담 조직 설치","유해/위험요인 확인 및 개선","공사비 절감을 위한 안전장비 축소"], answer:3, explanation:"중대재해처벌법은 안전보건 투자를 강화하는 것이 목적입니다."},
+  {id:88, subject:"건축시공", year:"최신", question:"스마트 건설기술에 해당하지 않는 것은?", options:["드론을 활용한 현장 측량","3D 프린팅 건설","AI 기반 공정 관리","수작업 기반 품질 검사"], answer:3, explanation:"수작업 기반 품질 검사는 전통적 방식으로 스마트 건설기술이 아닙니다."},
+  {id:89, subject:"건축구조", year:"최신", question:"KDS(한국구조기준)에 따른 내진설계에 관한 설명으로 옳지 않은 것은?", options:["내진등급은 특등급, 1등급, 2등급으로 분류","지진구역계수와 지반분류를 고려","면진구조는 건물과 지반 사이에 면진장치를 설치","모든 건축물은 내진설계를 면제할 수 있다"], answer:3, explanation:"일정 규모 이상의 건축물은 내진설계가 의무입니다."},
+  {id:90, subject:"건축구조", year:"최신", question:"내진 보강 방법이 아닌 것은?", options:["탄소섬유보강(CFRP) 부착","강재 브레이스 추가 설치","내력벽 추가","건물 외벽 도장"], answer:3, explanation:"건물 외벽 도장은 미관 보수일 뿐 내진 보강 방법이 아닙니다."},
+  {id:91, subject:"건축관계법규", year:"최신", question:"건축물 에너지절약설계기준에 따른 단열재 등급 분류 기준은?", options:["열전도율","열관류율","비열","열용량"], answer:0, explanation:"단열재 등급은 열전도율(W/mK)을 기준으로 가~라 등급으로 분류됩니다."},
+  {id:92, subject:"건축관계법규", year:"최신", question:"녹색건축물 조성 지원법에 따른 건축물 에너지효율등급 인증에 관한 설명으로 옳은 것은?", options:["인증 대상은 주거용 건축물에 한정","1년 단위로 재인증이 필요","1+++등급이 최고 등급","인증 없이도 에너지 관련 건축 인허가 가능"], answer:2, explanation:"건축물 에너지효율등급은 1+++ (가장 높은) ~ 7등급까지 10개 등급으로 구분됩니다."},
+
+  // === 추가 건축설비 문제 ===
+  {id:93, subject:"건축설비", year:"2022-2", question:"급탕량 5m3/h일 때 급탕부하는? (비열 4.2kJ/kgK, 급탕온도 70도C, 급수온도 10도C)", options:["35kW","126kW","350kW","1260kW"], answer:2, explanation:"Q = m x c x dt = 5000 x 4.2 x 60 / 3600 = 350kW"},
+  {id:94, subject:"건축설비", year:"2022-2", question:"간선 배전방식 중 분전반 사고 시 파급 범위가 가장 좁은 것은?", options:["평행식","방사선식","나뭇가지식","나뭇가지 평행식"], answer:1, explanation:"방사선식은 각 분전반이 독립적으로 배전되어 사고 시 파급범위가 가장 좁습니다."},
+  {id:95, subject:"건축설비", year:"2022-2", question:"도시가스 고압의 기준은? (게이지압력)", options:["0.1MPa 이상","1MPa 이상","10MPa 이상","100MPa 이상"], answer:1, explanation:"도시가스 고압은 게이지압력 1MPa 이상입니다."},
+];
+
+// ============ STATE MANAGEMENT ============
+let currentQuiz = [];
+let currentIndex = 0;
+let answers = {};
+let wrongAnswers = JSON.parse(localStorage.getItem('wrongAnswers') || '[]');
+let studyStats = JSON.parse(localStorage.getItem('studyStats') || '{"total":0,"correct":0,"bySubject":{},"dates":[]}');
+let mockTimer = null;
+let mockTimeLeft = 0;
+
+// ============ NAVIGATION ============
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  if (id === 'wrong') showWrongAnswers();
+  if (id === 'stats') updateStats();
+}
+
+// ============ QUIZ ============
+function startQuiz(mode) {
+  let pool = [...questions];
+  const subject = document.getElementById('quizSubject').value;
+  const count = parseInt(document.getElementById('quizCount').value);
+
+  if (mode === 'wrong') {
+    pool = wrongAnswers.map(w => questions.find(q => q.id === w.id)).filter(Boolean);
+    if (pool.length === 0) {
+      document.getElementById('quizArea').innerHTML = '<p style="text-align:center;padding:20px;color:#666;">오답노트에 저장된 문제가 없습니다.</p>';
+      return;
+    }
+  } else if (subject !== 'all') {
+    pool = pool.filter(q => q.subject === subject);
+  }
+
+  // Shuffle
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+
+  currentQuiz = pool.slice(0, Math.min(count, pool.length));
+  currentIndex = 0;
+  answers = {};
+  renderQuizQuestion();
+}
+
+function renderQuizQuestion() {
+  if (currentIndex >= currentQuiz.length) {
+    showQuizResults();
+    return;
+  }
+
+  const q = currentQuiz[currentIndex];
+  const answered = answers[currentIndex] !== undefined;
+  const nums = ['①','②','③','④'];
+
+  let html = `
+    <div class="progress-bar"><div class="progress-fill" style="width:${(currentIndex/currentQuiz.length)*100}%"></div></div>
+    <p style="text-align:right;color:#666;margin:5px 0;">${currentIndex+1} / ${currentQuiz.length}</p>
+    <div class="question-box">
+      <div class="question-meta">
+        <span class="subject-tag">${q.subject}</span>
+        <span>${q.year}</span>
+      </div>
+      <div class="question-text">${q.question}</div>
+      <div class="options">`;
+
+  q.options.forEach((opt, i) => {
+    let cls = 'option';
+    if (answered) {
+      if (i === q.answer) cls += ' correct';
+      else if (i === answers[currentIndex] && i !== q.answer) cls += ' wrong';
+    } else if (answers[currentIndex] === i) {
+      cls += ' selected';
+    }
+    html += `<div class="${cls}" onclick="selectAnswer(${i})"
+              <span class="option-num">${nums[i]}</span> <span>${opt}</span></div>`;
+  });
+
+  html += '</div>';
+
+  if (answered) {
+    const isCorrect = answers[currentIndex] === q.answer;
+    html += `<div class="explanation show ${isCorrect ? 'correct-exp' : 'wrong-exp'}">
+      <strong>${isCorrect ? '정답!' : '오답!'}</strong> ${q.explanation || ''}
+    </div>`;
+  }
+
+  html += `</div>
+    <div style="display:flex;justify-content:space-between;margin-top:15px;">
+      <button class="btn btn-primary" onclick="prevQuestion()" ${currentIndex===0?'disabled':''}>이전</button>
+      ${answered ? `<button class="btn btn-success" onclick="nextQuestion()">다음</button>` : ''}
+    </div>`;
+
+  document.getElementById('quizArea').innerHTML = html;
+}
+
+function selectAnswer(idx) {
+  if (answers[currentIndex] !== undefined) return;
+  answers[currentIndex] = idx;
+  const q = currentQuiz[currentIndex];
+  const isCorrect = idx === q.answer;
+
+  // Update stats
+  studyStats.total++;
+  if (isCorrect) studyStats.correct++;
+
+  if (!studyStats.bySubject[q.subject]) {
+    studyStats.bySubject[q.subject] = {total: 0, correct: 0};
+  }
+  studyStats.bySubject[q.subject].total++;
+  if (isCorrect) studyStats.bySubject[q.subject].correct++;
+
+  const today = new Date().toISOString().split('T')[0];
+  if (!studyStats.dates.includes(today)) studyStats.dates.push(today);
+
+  localStorage.setItem('studyStats', JSON.stringify(studyStats));
+
+  // Wrong answer tracking
+  if (!isCorrect) {
+    const existing = wrongAnswers.findIndex(w => w.id === q.id);
+    if (existing === -1) {
+      wrongAnswers.push({id: q.id, count: 1, lastWrong: today, yourAnswer: idx});
+    } else {
+      wrongAnswers[existing].count++;
+      wrongAnswers[existing].lastWrong = today;
+      wrongAnswers[existing].yourAnswer = idx;
+    }
+  } else {
+    wrongAnswers = wrongAnswers.filter(w => w.id !== q.id);
+  }
+  localStorage.setItem('wrongAnswers', JSON.stringify(wrongAnswers));
+
+  renderQuizQuestion();
+}
+
+function nextQuestion() { currentIndex++; renderQuizQuestion(); }
+function prevQuestion() { if (currentIndex > 0) { currentIndex--; renderQuizQuestion(); } }
+
+function showQuizResults() {
+  let correct = 0;
+  let subjectResults = {};
+  currentQuiz.forEach((q, i) => {
+    if (answers[i] === q.answer) correct++;
+    if (!subjectResults[q.subject]) subjectResults[q.subject] = {total:0, correct:0};
+    subjectResults[q.subject].total++;
+    if (answers[i] === q.answer) subjectResults[q.subject].correct++;
+  });
+
+  const rate = Math.round(correct / currentQuiz.length * 100);
+  const pass = rate >= 60;
+
+  let html = `<div class="result-summary">
+    <h2>퀴즈 결과</h2>
+    <div class="result-score ${pass ? 'result-pass' : 'result-fail'}">${rate}점</div>
+    <p>${correct}/${currentQuiz.length} 정답 ${pass ? '(합격!)' : '(불합격)'}</p>
+  </div>
+  <h3>과목별 결과</h3><div class="subject-results">`;
+
+  for (const [subj, data] of Object.entries(subjectResults)) {
+    const sr = Math.round(data.correct / data.total * 100);
+    const color = sr >= 60 ? '#2e7d32' : sr >= 40 ? '#f57f17' : '#c62828';
+    html += `<div class="subject-row">
+      <span>${subj}</span>
+      <span>${data.correct}/${data.total} (${sr}%)</span>
+      <div class="subject-bar"><div class="subject-bar-fill" style="width:${sr}%;background:${color}"></div></div>
+    </div>`;
+  }
+
+  // Show wrong answers
+  const wrongOnes = currentQuiz.filter((q, i) => answers[i] !== q.answer);
+  if (wrongOnes.length > 0) {
+    html += `<h3 style="margin-top:20px;">오답 목록 (${wrongOnes.length}문제)</h3><div class="wrong-review">`;
+    wrongOnes.forEach((q, i) => {
+      const idx = currentQuiz.indexOf(q);
+      const nums = ['①','②','③','④'];
+      html += `<div class="wrong-item">
+        <div class="q-text"><strong>[${q.subject}]</strong> ${q.question}</div>
+        <div class="your-answer">내 답: ${nums[answers[idx]]} ${q.options[answers[idx]]}</div>
+        <div class="correct-answer">정답: ${nums[q.answer]} ${q.options[q.answer]}</div>
+        <div style="margin-top:5px;color:#555;font-size:0.9em;">${q.explanation || ''}</div>
+      </div>`;
+    });
+    html += '</div>';
+  }
+
+  html += `</div><div style="text-align:center;margin-top:20px;">
+    <button class="btn btn-primary" onclick="startQuiz()">다시 풀기</button>
+    <button class="btn btn-warning" onclick="startQuiz('wrong')">오답 재풀이</button>
+  </div>`;
+
+  document.getElementById('quizArea').innerHTML = html;
+}
+
+// ============ MOCK EXAM ============
+function startMockExam() {
+  let pool = [...questions];
+  const subjects = ['건축계획','건축시공','건축구조','건축설비','건축관계법규'];
+  currentQuiz = [];
+
+  subjects.forEach(subj => {
+    let subjPool = pool.filter(q => q.subject === subj);
+    for (let i = subjPool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [subjPool[i], subjPool[j]] = [subjPool[j], subjPool[i]];
+    }
+    currentQuiz.push(...subjPool.slice(0, 20));
+  });
+
+  // Fill remaining if not enough per subject
+  while (currentQuiz.length < 100) {
+    const remaining = pool.filter(q => !currentQuiz.includes(q));
+    if (remaining.length === 0) break;
+    currentQuiz.push(remaining[Math.floor(Math.random() * remaining.length)]);
+  }
+
+  currentIndex = 0;
+  answers = {};
+
+  // Start timer (150 minutes)
+  mockTimeLeft = 150 * 60;
+  document.getElementById('mockTimer').style.display = 'block';
+  document.getElementById('mockSubmitBtn').style.display = 'inline-block';
+
+  if (mockTimer) clearInterval(mockTimer);
+  mockTimer = setInterval(() => {
+    mockTimeLeft--;
+    if (mockTimeLeft <= 0) {
+      clearInterval(mockTimer);
+      submitMockExam();
+      return;
+    }
+    const h = Math.floor(mockTimeLeft / 3600);
+    const m = Math.floor((mockTimeLeft % 3600) / 60);
+    const s = mockTimeLeft % 60;
+    document.getElementById('timerDisplay').textContent =
+      `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    document.getElementById('mockProgress').style.width =
+      `${((150*60 - mockTimeLeft) / (150*60)) * 100}%`;
+  }, 1000);
+
+  renderMockQuestion();
+}
+
+function renderMockQuestion() {
+  const q = currentQuiz[currentIndex];
+  if (!q) return;
+  const nums = ['①','②','③','④'];
+
+  let nav = '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:15px;">';
+  currentQuiz.forEach((_, i) => {
+    const cls = answers[i] !== undefined ? 'btn-success' : (i === currentIndex ? 'btn-primary' : '');
+    nav += `<button class="btn ${cls}" style="width:40px;height:35px;padding:2px;font-size:0.8em;" onclick="goToMockQ(${i})">${i+1}</button>`;
+  });
+  nav += '</div>';
+
+  let html = nav + `
+    <div class="question-box">
+      <div class="question-meta">
+        <span class="subject-tag">${q.subject}</span>
+        <span>문제 ${currentIndex+1} / ${currentQuiz.length}</span>
+      </div>
+      <div class="question-text">${q.question}</div>
+      <div class="options">`;
+
+  q.options.forEach((opt, i) => {
+    const sel = answers[currentIndex] === i ? ' selected' : '';
+    html += `<div class="option${sel}" onclick="mockSelectAnswer(${i})">
+      <span class="option-num">${nums[i]}</span> <span>${opt}</span></div>`;
+  });
+
+  html += `</div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:15px;">
+      <button class="btn btn-primary" onclick="goToMockQ(${currentIndex-1})" ${currentIndex===0?'disabled':''}>이전</button>
+      <button class="btn btn-primary" onclick="goToMockQ(${currentIndex+1})" ${currentIndex>=currentQuiz.length-1?'disabled':''}>다음</button>
+    </div>`;
+
+  document.getElementById('mockArea').innerHTML = html;
+}
+
+function mockSelectAnswer(idx) {
+  answers[currentIndex] = idx;
+  renderMockQuestion();
+}
+
+function goToMockQ(idx) {
+  if (idx >= 0 && idx < currentQuiz.length) {
+    currentIndex = idx;
+    renderMockQuestion();
+  }
+}
+
+function submitMockExam() {
+  if (mockTimer) clearInterval(mockTimer);
+  document.getElementById('mockTimer').style.display = 'none';
+  document.getElementById('mockSubmitBtn').style.display = 'none';
+
+  let correct = 0;
+  let subjectResults = {};
+  const subjects = ['건축계획','건축시공','건축구조','건축설비','건축관계법규'];
+  subjects.forEach(s => subjectResults[s] = {total:0, correct:0});
+
+  currentQuiz.forEach((q, i) => {
+    if (!subjectResults[q.subject]) subjectResults[q.subject] = {total:0, correct:0};
+    subjectResults[q.subject].total++;
+    if (answers[i] === q.answer) {
+      correct++;
+      subjectResults[q.subject].correct++;
+    }
+    // Record stats
+    studyStats.total++;
+    if (answers[i] === q.answer) studyStats.correct++;
+    if (!studyStats.bySubject[q.subject]) studyStats.bySubject[q.subject] = {total:0, correct:0};
+    studyStats.bySubject[q.subject].total++;
+    if (answers[i] === q.answer) studyStats.bySubject[q.subject].correct++;
+
+    // Wrong answer tracking
+    if (answers[i] !== q.answer) {
+      const today = new Date().toISOString().split('T')[0];
+      const existing = wrongAnswers.findIndex(w => w.id === q.id);
+      if (existing === -1) wrongAnswers.push({id: q.id, count: 1, lastWrong: today, yourAnswer: answers[i]});
+      else { wrongAnswers[existing].count++; wrongAnswers[existing].lastWrong = today; }
+    }
+  });
+
+  const today = new Date().toISOString().split('T')[0];
+  if (!studyStats.dates.includes(today)) studyStats.dates.push(today);
+  localStorage.setItem('studyStats', JSON.stringify(studyStats));
+  localStorage.setItem('wrongAnswers', JSON.stringify(wrongAnswers));
+
+  const totalRate = Math.round(correct / currentQuiz.length * 100);
+  let allPass = true;
+  let html = `<div class="result-summary">
+    <h2>모의고사 결과</h2>
+    <div class="result-score ${totalRate >= 60 ? 'result-pass' : 'result-fail'}">${totalRate}점</div>
+    <p>${correct}/${currentQuiz.length} 정답</p>
+  </div>
+  <h3>과목별 결과</h3><div class="subject-results">`;
+
+  subjects.forEach(subj => {
+    const data = subjectResults[subj];
+    if (data.total === 0) return;
+    const sr = Math.round(data.correct / data.total * 100);
+    const color = sr >= 60 ? '#2e7d32' : sr >= 40 ? '#f57f17' : '#c62828';
+    if (sr < 40) allPass = false;
+    html += `<div class="subject-row">
+      <span>${subj} ${sr < 40 ? '(과락!)' : ''}</span>
+      <span>${data.correct}/${data.total} (${sr}점)</span>
+      <div class="subject-bar"><div class="subject-bar-fill" style="width:${sr}%;background:${color}"></div></div>
+    </div>`;
+  });
+
+  const finalPass = totalRate >= 60 && allPass;
+  html += `</div><div style="text-align:center;margin:20px 0;padding:20px;background:${finalPass?'#e8f5e9':'#fce4ec'};border-radius:12px;">
+    <h2 style="color:${finalPass?'#2e7d32':'#c62828'}">${finalPass ? '합격! 축하합니다!' : '불합격 - 더 노력이 필요합니다'}</h2>
+    <p>${!allPass ? '과목 과락에 주의하세요! (과목별 40점 이상 필요)' : ''}</p>
+  </div>`;
+
+  // Wrong answers
+  const wrongOnes = currentQuiz.filter((q, i) => answers[i] !== q.answer);
+  if (wrongOnes.length > 0) {
+    html += `<h3>오답 목록 (${wrongOnes.length}문제)</h3><div class="wrong-review">`;
+    wrongOnes.forEach(q => {
+      const idx = currentQuiz.indexOf(q);
+      const nums = ['①','②','③','④'];
+      html += `<div class="wrong-item">
+        <div class="q-text"><strong>[${q.subject}]</strong> ${q.question}</div>
+        <div class="your-answer">내 답: ${answers[idx] !== undefined ? nums[answers[idx]] + ' ' + q.options[answers[idx]] : '미응답'}</div>
+        <div class="correct-answer">정답: ${nums[q.answer]} ${q.options[q.answer]}</div>
+        <div style="margin-top:5px;color:#555;font-size:0.9em;">${q.explanation || ''}</div>
+      </div>`;
+    });
+    html += '</div>';
+  }
+
+  html += `<div style="text-align:center;margin-top:20px;">
+    <button class="btn btn-primary" onclick="startMockExam()">새 모의고사</button>
+  </div>`;
+
+  document.getElementById('mockArea').innerHTML = html;
+}
+
+// ============ WRONG ANSWERS ============
+function showWrongAnswers() {
+  const filter = document.getElementById('wrongSubjectFilter').value;
+  let filtered = wrongAnswers;
+  if (filter !== 'all') {
+    filtered = filtered.filter(w => {
+      const q = questions.find(q => q.id === w.id);
+      return q && q.subject === filter;
+    });
+  }
+
+  if (filtered.length === 0) {
+    document.getElementById('wrongArea').innerHTML = '<p style="text-align:center;padding:20px;color:#666;">오답이 없습니다.</p>';
+    return;
+  }
+
+  const nums = ['①','②','③','④'];
+  let html = `<p style="margin-bottom:15px;">총 <strong>${filtered.length}개</strong> 오답</p>`;
+  filtered.sort((a, b) => b.count - a.count).forEach(w => {
+    const q = questions.find(q => q.id === w.id);
+    if (!q) return;
+    html += `<div class="wrong-item">
+      <div class="q-text"><strong>[${q.subject}]</strong> ${q.question}
+        <span style="float:right;font-size:0.8em;color:#c62828;">틀린 횟수: ${w.count}회</span>
+      </div>
+      <div class="your-answer">마지막 오답: ${w.yourAnswer !== undefined ? nums[w.yourAnswer] + ' ' + q.options[w.yourAnswer] : '미응답'}</div>
+      <div class="correct-answer">정답: ${nums[q.answer]} ${q.options[q.answer]}</div>
+      <div style="margin-top:5px;color:#555;font-size:0.9em;">${q.explanation || ''}</div>
+    </div>`;
+  });
+
+  document.getElementById('wrongArea').innerHTML = html;
+}
+
+function clearWrongAnswers() {
+  if (confirm('오답노트를 초기화하시겠습니까?')) {
+    wrongAnswers = [];
+    localStorage.setItem('wrongAnswers', JSON.stringify(wrongAnswers));
+    showWrongAnswers();
+  }
+}
+
+// ============ STATS ============
+function updateStats() {
+  document.getElementById('totalSolved').textContent = studyStats.total;
+  document.getElementById('totalCorrect').textContent = studyStats.correct;
+  document.getElementById('totalRate').textContent = studyStats.total > 0 ? Math.round(studyStats.correct / studyStats.total * 100) + '%' : '0%';
+  document.getElementById('studyDays').textContent = studyStats.dates.length;
+
+  const subjects = ['건축계획','건축시공','건축구조','건축설비','건축관계법규'];
+  let html = '';
+  subjects.forEach(subj => {
+    const data = studyStats.bySubject[subj] || {total:0, correct:0};
+    const rate = data.total > 0 ? Math.round(data.correct / data.total * 100) : 0;
+    const color = rate >= 60 ? '#2e7d32' : rate >= 40 ? '#f57f17' : '#c62828';
+    html += `<div class="subject-row">
+      <span>${subj}</span>
+      <span>${data.correct}/${data.total} (${rate}%)</span>
+      <div class="subject-bar"><div class="subject-bar-fill" style="width:${rate}%;background:${color}"></div></div>
+    </div>`;
+  });
+
+  html += `<div style="text-align:center;margin-top:20px;">
+    <button class="btn btn-danger" onclick="resetStats()">통계 초기화</button>
+  </div>`;
+
+  document.getElementById('subjectStats').innerHTML = html;
+}
+
+function resetStats() {
+  if (confirm('학습 통계를 초기화하시겠습니까?')) {
+    studyStats = {total:0, correct:0, bySubject:{}, dates:[]};
+    localStorage.setItem('studyStats', JSON.stringify(studyStats));
+    updateStats();
+  }
+}
+// ============ PWA SERVICE WORKER ============
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').then(() => {
+    console.log('Service Worker registered');
+  });
+}
+</script>
+</body>
+</html>
